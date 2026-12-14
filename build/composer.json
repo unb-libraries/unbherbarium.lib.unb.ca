@@ -166,6 +166,7 @@
     "drupal/simple_sitemap": "^4",
     "drupal/taxonomy_access_fix": "^4",
     "drupal/taxonomy_manager": "^2",
+    "drupal/text_with_summary": "^1",
     "drupal/theme_switcher": "^2",
     "drupal/token": "^1",
     "drupal/tvi": "^2",
