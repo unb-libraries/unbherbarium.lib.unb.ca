@@ -5,6 +5,7 @@ global-styling:
   js:
     dist/js/global.js: {}
   dependencies:
+    - core/drupal
     - core/jquery
 
 bootstrap-cdn:
