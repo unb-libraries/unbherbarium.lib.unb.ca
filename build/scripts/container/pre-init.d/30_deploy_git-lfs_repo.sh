@@ -9,6 +9,10 @@ if [ "$LTS_DEPLOY_KEY" != "" ] && [ "$LTS_DEPLOY_PATH" != "" ]; then
   chmod 600 "${NGINX_USER_HOME}/.ssh/id_rsa"
   chown ${NGINX_RUN_USER}:${NGINX_RUN_GROUP} -R "${NGINX_USER_HOME}/.ssh"
 
+  # "su -" resets PATH to /bin:/usr/bin, but git-lfs (InstallGitLFS.sh) is in
+  # /usr/local/bin; without it git's LFS filter fails during reset --hard.
+  LFS_PATH="/usr/local/bin:/usr/bin:/bin"
+
   GIT_SSH="ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i ${NGINX_USER_HOME}/.ssh/id_rsa"
 
   # Prepare the (now persistent) LFS repo mount.
@@ -26,7 +30,8 @@ if [ "$LTS_DEPLOY_KEY" != "" ] && [ "$LTS_DEPLOY_PATH" != "" ]; then
     find "${LTS_DEPLOY_PATH}/.git" -name '*.lock' -type f -mmin +5 -delete 2>/dev/null
     # Non-fatal: a transient fetch failure must NOT block startup when a good
     # checkout already exists -- the pod comes up on the last-known-good tree.
-    su - ${NGINX_RUN_USER} -s /bin/bash -c "cd ${LTS_DEPLOY_PATH} && \
+    su - ${NGINX_RUN_USER} -s /bin/bash -c "export PATH=\"${LFS_PATH}\" && \
+      cd ${LTS_DEPLOY_PATH} && \
       git remote set-url origin ${LTS_DEPLOY_REPO} && \
       GIT_LFS_SKIP_SMUDGE=1 GIT_SSH_COMMAND=\"${GIT_SSH}\" git fetch --prune origin && \
       if [ \"\$(git rev-parse HEAD)\" != \"\$(git rev-parse origin/master)\" ]; then \
@@ -34,7 +39,7 @@ if [ "$LTS_DEPLOY_KEY" != "" ] && [ "$LTS_DEPLOY_PATH" != "" ]; then
       fi" || echo "WARN: lts-archive refresh failed; continuing on existing checkout"
   else
     # First-time init on an empty volume -> one-time thin clone.
-    su - ${NGINX_RUN_USER} -s /bin/bash -c "GIT_LFS_SKIP_SMUDGE=1 GIT_SSH_COMMAND=\"${GIT_SSH}\" /usr/bin/git clone --progress --verbose ${LTS_DEPLOY_REPO} ${LTS_DEPLOY_PATH}"
+    su - ${NGINX_RUN_USER} -s /bin/bash -c "export PATH=\"${LFS_PATH}\" && GIT_LFS_SKIP_SMUDGE=1 GIT_SSH_COMMAND=\"${GIT_SSH}\" /usr/bin/git clone --progress --verbose ${LTS_DEPLOY_REPO} ${LTS_DEPLOY_PATH}"
   fi
 
   cd ${LTS_DEPLOY_PATH}
